@@ -1,16 +1,67 @@
-name: Windows installers
+name: Windows x64
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-    paths: ['package.json', '.github/workflows/windows.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '27 7 * * *'
 permissions:
   contents: read
+concurrency:
+  group: windows-production
+  cancel-in-progress: false
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.import.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: import
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=08f6f9ba46b6cfa542f041cdaa1806385b63b2af
+          if [ -f upstream.txt ]; then
+            if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+              echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit
+            fi
+            latest=$(curl -fsSL https://api.github.com/repos/goprocker/Islet/releases/latest | jq -er .tag_name)
+            [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+            current=$(jq -r .version package.json)
+            if ! dpkg --compare-versions "${latest#v}" gt "$current"; then exit; fi
+            base="refs/tags/$latest"
+            git apply -R island.patch
+            git diff --exit-code -- src renderer settings package.json package-lock.json > /dev/null || true
+            git diff --quiet HEAD -- hooks assets builtin-pets || exit 1
+          fi
+          git fetch --no-tags --depth=1 https://github.com/goprocker/Islet.git "$base"
+          git rev-parse 'FETCH_HEAD^{commit}' > upstream.txt
+          git checkout FETCH_HEAD -- src renderer settings hooks assets builtin-pets build scripts test package.json package-lock.json .npmrc .gitignore LICENSE Islet-Guide.pdf
+          incoming=$(jq -r .version package.json)
+          sed -i -E "s/(\"version\": \")[0-9]+\.[0-9]+\.[0-9]+(\",)/\1${incoming}\2/" island.patch
+          git apply --whitespace=nowarn island.patch
+          # Upstream-only marketing totals, SignPath and split download counters do not apply here.
+          rm -f test/doc-totals.test.js test/release-security.test.js
+          sed -i '/^test("the release workflow publishes/,$d' test/update-asset.test.js
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m "Integrate Islet $(cat upstream.txt) with Windows 11 customizations"
+          git push origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   build:
+    needs: source
+    if: needs.source.outputs.sha != ''
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -18,8 +69,49 @@ jobs:
       - run: npm test
         shell: bash
       - run: npx electron-builder --win nsis --x64 --publish never
+      - name: Check x64 executable and start installed app
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-Item dist/Dynamic-Island-x64-Setup-*.exe
+          if (!$setup -or $setup.Length -lt 1MB) { throw 'Installer missing' }
+          $dir = "$env:LOCALAPPDATA\Programs\IslandSmoke"
+          $p = Start-Process $setup.FullName -ArgumentList "/S /D=$dir" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Install failed" }
+          $exe = "$dir\Dynamic Island for Windows 11.exe"
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          if ([BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes,60)+4) -ne 34404) { throw 'Not AMD64' }
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 12
+          if ($app.HasExited) { throw 'Early exit' }
+          Stop-Process -Id $app.Id -Force
+          Get-FileHash $setup.FullName | Select-Object -ExpandProperty Hash | Out-File dist/SHA256.txt -Encoding ascii
+          Copy-Item package.json dist/manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: Windows-x64
-          path: dist/*.exe
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+            dist/SHA256.txt
+            dist/manifest.json
           if-no-files-found: error
+  publish:
+    needs: [source, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Windows-x64
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TARGET: ${{ needs.source.outputs.sha }}
+        run: |
+          v=$(jq -er .version manifest.json)
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          exe="Dynamic-Island-x64-Setup-$v.exe"
+          test -s "$exe" && test -s latest.yml || exit 1
+          gh release create "v$v" --target "$TARGET" --title "Dynamic Island for Windows 11 • $v" --notes "Windows x64. Download the unsigned Setup.exe below. SHA256.txt contains its checksum." "$exe" "$exe.blockmap" latest.yml SHA256.txt

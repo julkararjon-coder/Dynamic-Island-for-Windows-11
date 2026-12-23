@@ -1,0 +1,290 @@
+diff --git a/package-lock.json b/package-lock.json
+index 73652ac..4f83504 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,3 +1,3 @@
+ {
+-  "name": "islet",
++  "name": "dynamic-island-win11",
+   "version": "2.6.20",
+@@ -7,3 +7,3 @@
+     "": {
+-      "name": "islet",
++      "name": "dynamic-island-win11",
+       "version": "2.6.20",
+diff --git a/package.json b/package.json
+index b04a7e1..57a9470 100644
+--- a/package.json
++++ b/package.json
+@@ -1,3 +1,3 @@
+ {
+-  "name": "islet",
++  "name": "dynamic-island-win11",
+   "version": "2.6.20",
+@@ -15,4 +15,4 @@
+   "build": {
+-    "appId": "com.gopin.islet",
+-    "productName": "Islet",
++    "appId": "io.github.julkararjon.dynamicisland",
++    "productName": "Dynamic Island for Windows 11",
+     "asar": false,
+@@ -39,4 +39,4 @@
+         "provider": "github",
+-        "owner": "goprocker",
+-        "repo": "Islet"
++        "owner": "julkararjon-coder",
++        "repo": "Dynamic-Island-for-Windows-11"
+       }
+@@ -45,3 +45,3 @@
+       "target": "nsis",
+-      "artifactName": "Islet-Setup-${version}.${ext}",
++      "artifactName": "Dynamic-Island-x64-Setup-${version}.${ext}",
+       "icon": "assets/logo-apple/icon.ico",
+@@ -51,4 +51,3 @@
+       "oneClick": false,
+-      "perMachine": true,
+-      "include": "build/installer.nsh",
++      "perMachine": false,
+       "runAfterFinish": true
+diff --git a/renderer/notch.css b/renderer/notch.css
+index f2e60bd..3c305c5 100644
+--- a/renderer/notch.css
++++ b/renderer/notch.css
+@@ -917 +917,10 @@ button.link:hover { background: var(--secondary); }
+ .shelfRow .unavailable, #shelfList .unavailable { opacity: .45; cursor: not-allowed; }
++
++#notch[data-base="glass"] {
++  background: linear-gradient(155deg, #c8eaff44, transparent 35%, #87caff18), rgba(9,20,37,.82);
++  backdrop-filter: blur(22px) saturate(150%);
++  box-shadow: inset 0 1px 1px #ffffff88, inset 0 -1px 2px #98cfff55,0 6px 18px #0209153d;
++}
++@media (prefers-reduced-transparency: reduce) {
++  #notch[data-base="glass"] { background:#122035; backdrop-filter:none }
++}
+diff --git a/renderer/notch.js b/renderer/notch.js
+index 4fff57d..0c87186 100644
+--- a/renderer/notch.js
++++ b/renderer/notch.js
+@@ -141,5 +141,6 @@ function nextToast() {
+   current = t;
++  if (t.windowsToast) window.bridge.raiseNotification(true);
+   const end = () => {
+     // hovered pop-ups wait for the pointer to leave
+-    if (hovering && !notch.classList.contains("open")) { toastTimer = setTimeout(end, 500); return; }
++    if (!t.windowsToast && hovering && !notch.classList.contains("open")) { toastTimer = setTimeout(end, 500); return; }
+     endToast();
+@@ -151,2 +152,3 @@ function endToast() {
+   clearTimeout(toastTimer);
++  if (current?.windowsToast) window.bridge.raiseNotification(false);
+   current = null;
+@@ -220,3 +222,3 @@ window.bridge.onVolumeHud(h => {
+ });
+-window.bridge.onNotification(n => toast({ ...n, color: APP_COLORS[n.app] }));
++window.bridge.onNotification(n => toast({ ...n, windowsToast: true, ms: 8000, color: APP_COLORS[n.app] }));
+ 
+@@ -1352,3 +1354,9 @@ notch.addEventListener("drop", e => {
+   $("shelfPanel").classList.remove("dropping");
+-  if (e.dataTransfer.files.length) window.bridge.shelfAddFiles(e.dataTransfer.files);
++  if (e.dataTransfer.files.length) window.bridge.dropChoice(e.dataTransfer.files).then(result => {
++    if (result === "qr") {
++      selectedOnly = true;
++      setOpen(true);
++      showPanel("phonePanel", false);
++    } else if (result) toast({app:"Share",title:result,ms:6000});
++  }).catch(() => toast({app:"Share",title:"Could not share these files."}));
+ });
+@@ -1369,2 +1377,3 @@ window.bridge.onTheme(t => {
+     for (const [k, v] of Object.entries(t.studio.tokens)) root.style.setProperty(`--${k}`, v);
++    notch.dataset.base = t.studio.themeBase;
+     notch.dataset.shape = t.studio.pillShape;
+@@ -1379,8 +1388,10 @@ window.bridge.onTheme(t => {
+ // ---- phone drop ----
++let selectedOnly = false;
+ async function startPhone() {
+   $("phoneMsg").textContent = "Starting…"; $("phoneUrl").textContent = ""; $("phoneQr").hidden = true;
+-  const r = await window.bridge.phoneStart();
++  const selected = selectedOnly; selectedOnly = false;
++  const r = await window.bridge.phoneStart(selected);
+   if (openPanel !== "phonePanel") return window.bridge.phoneStop();
+   if (r.error) { $("phoneMsg").textContent = r.error; return; }
+-  $("phoneMsg").textContent = "Scan to connect";
++  $("phoneMsg").textContent = selected ? "Scan for selected files" : "Scan to connect";
+   $("phoneUrl").textContent = r.url;
+diff --git a/settings/settings.html b/settings/settings.html
+index fc85e85..691cb0f 100644
+--- a/settings/settings.html
++++ b/settings/settings.html
+@@ -28,3 +28,3 @@
+     <label class="row"><span>Theme</span>
+-      <select name="themeBase"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mocha">Mocha</option><option value="plum">Plum</option></select>
++      <select name="themeBase"><option value="glass">Liquid Glass</option><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mocha">Mocha</option><option value="plum">Plum</option></select>
+     </label>
+diff --git a/src/main.js b/src/main.js
+index f688c01..0b69849 100644
+--- a/src/main.js
++++ b/src/main.js
+@@ -71,3 +71,3 @@ const phLogs = require("./posthog-logs");
+ const configPath = () => path.join(app.getPath("userData"), "config.json");
+-const DEFAULTS = { spotifyClientId: "", calendarIcsUrl: "", displayId: null, notifications: true, githubNotify: true, githubLive: true, hideInFullscreen: true, lyrics: true, permissionWaitSeconds: 8, dnd: false, dndFrom: "", dndTo: "", dndSkipUntil: 0, clipboardHistory: true, volumeHud: true, focusDnd: true, universalSearch: true, weatherCity: "", weatherUnit: "C", downloadsFolder: "", size: "normal", accent: "album", idleHide: false, hideWindowsBanners: true, powerAnim: true, powerAnimStyle: "cinematic", themeBase: "midnight", pillShape: "notch", motion: "bouncy", pet: true, userName: "", customPet: "", screenshotShelf: true, agentUpdates: true };
++const DEFAULTS = { spotifyClientId: "", calendarIcsUrl: "", displayId: null, notifications: true, githubNotify: true, githubLive: true, hideInFullscreen: true, lyrics: true, permissionWaitSeconds: 8, dnd: false, dndFrom: "", dndTo: "", dndSkipUntil: 0, clipboardHistory: true, volumeHud: true, focusDnd: true, universalSearch: true, weatherCity: "", weatherUnit: "C", downloadsFolder: "", size: "normal", accent: "album", idleHide: false, hideWindowsBanners: true, powerAnim: true, powerAnimStyle: "cinematic", themeBase: "glass", pillShape: "notch", motion: "bouncy", pet: true, userName: "", customPet: "", screenshotShelf: true, agentUpdates: true };
+ let config = { ...DEFAULTS };
+@@ -123,3 +123,3 @@ function createWindow() {
+   placeWindow();
+-  win.setAlwaysOnTop(true, "screen-saver");
++  win.setAlwaysOnTop(false);
+   win.setVisibleOnAllWorkspaces(true);
+@@ -130,3 +130,3 @@ function createWindow() {
+   win.loadFile(notchPage);
+-  win.once("ready-to-show", () => win.showInactive());
++  win.once("ready-to-show", applyVisibility);
+   // Alt+F4 would destroy the notch while the app keeps running; only the tray's Quit closes it
+@@ -249,5 +249,15 @@ const helpers = helperLifecycle(startHelpers);
+ // out of the way during games and videos (unless turned off in settings)
++let toastRaised = false, raiseTimer;
++ipcMain.on("raiseNotification", (event, active) => {
++  if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
++  clearTimeout(raiseTimer);
++  toastRaised = active === true;
++  if (toastRaised) raiseTimer = setTimeout(() => { toastRaised = false; applyVisibility(); }, 8500);
++  applyVisibility();
++});
+ function applyVisibility() {
+   if (!win || win.isDestroyed()) return;
+-  const hide = fullscreen && config.hideInFullscreen;
++  const desktop = lastSystem?.desktop || lastSystem?.foregroundPid === process.pid;
++  const hide = locked || (fullscreen && config.hideInFullscreen) || (!desktop && !toastRaised);
++  if (win.isAlwaysOnTop() !== toastRaised) win.setAlwaysOnTop(toastRaised, "floating");
+   if (hide && win.isVisible()) win.hide();
+@@ -822,3 +832,3 @@ const dragIcons = new Map();
+ const shelfPending = new Set();
+-const shelfOffline = p => { const root = path.parse(p).root; return !!root && !fs.existsSync(root); };
++const shelfOffline = p => { const root = path.win32.parse(p).root; return !!root && !fs.existsSync(root); };
+ async function shelfAdd(paths, restore = false) {
+@@ -884,5 +894,50 @@ ipcMain.on("shelfMenu", (e, p) => {
+ // ---- phone drop: a phone on the same network sends files to the shelf and takes shelf files back ----
+-ipcMain.handle("phoneStart", async () => {
++let sharedSelection = null;
++ipcMain.handle("dropChoice", async (event, paths) => {
++  if (!win || win.isDestroyed() || event.sender !== win.webContents || !Array.isArray(paths)) return;
++  const files = paths.filter(p => typeof p === "string" && path.isAbsolute(p) && fs.existsSync(p));
++  if (!files.length) return;
++  const { response } = await dialog.showMessageBox(win, {
++    title: "Share files", message: files.length === 1 ? path.basename(files[0]) : files.length + " items",
++    detail: "Choose a destination. Apple devices can scan a QR code on the same trusted Wi-Fi network.",
++    buttons: ["Quick Share", "iPhone / Mac (QR)", "Keep on shelf", "Cancel"], cancelId: 3, defaultId: 2
++  });
++  if (response === 2) return shelfAdd(files);
++  if (response === 3) return;
++  if (!files.every(p => { try { return fs.statSync(p).isFile(); } catch { return false; } }))
++    return "Please select regular files only.";
++  if (response === 1) {
++    phoneDrop.stop();
++    sharedSelection = files.map(p => ({ path:p, name:path.basename(p) }));
++    return "qr";
++  }
++  return new Promise(resolve => {
++    const child = execFile("powershell.exe", ["-NoProfile","-NonInteractive","-Command", `
++      $ErrorActionPreference = "Stop"
++      $paths = @(ConvertFrom-Json -InputObject ([Console]::In.ReadToEnd()))
++      if ($paths.Count -eq 1) {
++        $sh = New-Object -ComObject Shell.Application
++        $item = $sh.NameSpace([IO.Path]::GetDirectoryName($paths[0])).ParseName([IO.Path]::GetFileName($paths[0]))
++        $verb = $item.Verbs() | Where-Object { $_.Name.Replace('&','') -match '^(Share with )?Quick Share( from Google)?$' } | Select-Object -First 1
++        if ($verb) { $verb.DoIt(); 'sent'; exit 0 }
++      }
++      $app = Get-StartApps | Where-Object { $_.Name -in 'Quick Share','Quick Share from Google','Nearby Share from Google' } | Select-Object -First 1
++      if (!$app) { exit 1 }
++      Start-Process explorer.exe -ArgumentList ('shell:AppsFolder' + [char]92 + $app.AppID)
++      'opened'
++    `], {windowsHide:true, timeout:15000}, async (err,out) => {
++      if (!err && out.trim() === "sent") return resolve("Quick Share requested. Choose your device.");
++      await shelfAdd(files);
++      resolve(err ? "Quick Share unavailable. Files kept on shelf." : "Drag your shelf files into Quick Share.");
++    });
++    child.stdin.on("error", () => {});
++    child.stdin.end(JSON.stringify(files).replace(/[^ -~]/g, c => String.fromCharCode(92)+"u"+c.charCodeAt(0).toString(16).padStart(4,"0")));
++  });
++});
++ipcMain.handle("phoneStart", async (_, selectedOnly) => {
++  const selected = selectedOnly ? sharedSelection : null;
++  sharedSelection = null;
++  if (selectedOnly && !selected) return {error:"Drop the files again."};
+   try {
+-    const url = await phoneDrop.start({ dir: path.join(app.getPath("downloads"), "Islet drop"), shelf: () => shelf, onFile: p => shelfAdd([p]) });
++    const url = await phoneDrop.start({ dir: path.join(app.getPath("downloads"), "Islet drop"), shelf: () => selected || shelf, onFile: p => shelfAdd([p]) });
+     return { url, qr: await QRCode.toDataURL(url, { margin: 1, width: 240, color: { dark: "#000000", light: "#ffffff" } }) };
+@@ -1377,3 +1432,3 @@ function makeTray() {
+   tray = new Tray(APP_ICON);
+-  tray.setToolTip("Islet");
++  tray.setToolTip("Dynamic Island for Windows 11");
+   buildMenu();
+@@ -1382,3 +1437,3 @@ function makeTray() {
+ app.whenReady().then(() => {
+-  phLogs.start({ version: app.getVersion(), packaged: app.isPackaged });
++  // No upstream telemetry in this distribution.
+   phLogs.log("info", "islet_started", { app_version: app.getVersion(), platform: process.platform, electron_version: process.versions.electron });
+@@ -1400,4 +1455,4 @@ app.whenReady().then(() => {
+   for (const ev of ["on-ac", "on-battery", "resume"]) powerMonitor.on(ev, sendPower);
+-  powerMonitor.on("lock-screen", () => { locked = true; applyBanners(); helpers.pause("locked"); });
+-  powerMonitor.on("unlock-screen", () => { locked = false; applyBanners(); helpers.resume("locked"); });
++  powerMonitor.on("lock-screen", () => { locked = true; applyVisibility(); applyBanners(); helpers.pause("locked"); });
++  powerMonitor.on("unlock-screen", () => { locked = false; applyVisibility(); applyBanners(); helpers.resume("locked"); });
+   powerMonitor.on("suspend", () => { helpers.pause("asleep"); devices.stop(); btConnect.stop(); });
+@@ -1424,6 +1479,6 @@ app.whenReady().then(() => {
+   applyServices(); // remember what the services started with
+-  setInterval(readClaude, 2000);
++  setInterval(readClaude, 4000);
+   setInterval(refreshSpotifyExtras, 30000);
+   setInterval(sendDnd, 30000); // schedule edges
+-  setInterval(() => pollClipboard().catch(e => console.warn("clipboard", e.message)), 1000);
++  setInterval(() => config.clipboardHistory && !locked && pollClipboard().catch(e => console.warn("clipboard", e.message)), 1000);
+   loadShelf().catch(e => console.warn("shelf", e.message));
+diff --git a/src/phone-drop.js b/src/phone-drop.js
+index 9bcc819..1c9ac94 100644
+--- a/src/phone-drop.js
++++ b/src/phone-drop.js
+@@ -16,3 +16,4 @@ const connections = new Set(), nonces = new Set();
+ 
+-function lanAddress(ifaces = os.networkInterfaces()) {
++function lanAddress(ifaces) {
++  if (!ifaces) { try { ifaces = os.networkInterfaces(); } catch { return null; } }
+   // Prefer ordinary LAN interfaces; retain virtual-only setups as a fallback.
+diff --git a/src/preload.js b/src/preload.js
+index e7cf698..094764a 100644
+--- a/src/preload.js
++++ b/src/preload.js
+@@ -22,2 +22,3 @@ contextBridge.exposeInMainWorld("bridge", {
+   onSpotifyExtras: on("spotifyExtras"),
++  raiseNotification: active => ipcRenderer.send("raiseNotification", active),
+   onNotification: on("notification"),
+@@ -36,3 +37,4 @@ contextBridge.exposeInMainWorld("bridge", {
+   toggleDnd: () => ipcRenderer.send("toggleDnd"),
+-  phoneStart: () => ipcRenderer.invoke("phoneStart"),
++  dropChoice: files => ipcRenderer.invoke("dropChoice", [...files].map(f => webUtils.getPathForFile(f))),
++  phoneStart: selected => ipcRenderer.invoke("phoneStart", selected),
+   phoneStop: () => ipcRenderer.send("phoneStop"),
+diff --git a/src/system.ps1 b/src/system.ps1
+index e207838..14a7d82 100644
+--- a/src/system.ps1
++++ b/src/system.ps1
+@@ -18,2 +18,7 @@ public static class Fg {
+   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
++  public static bool Desktop() {
++    var name = new StringBuilder(128);
++    GetClassName(GetForegroundWindow(), name, 128);
++    return name.ToString()=="Progman" || name.ToString()=="WorkerW";
++  }
+   public static uint ForegroundPid() {
+@@ -87,2 +92,4 @@ while ($true) {
+     capture    = Captures
++    desktop = [Fg]::Desktop()
++    foregroundPid = [Fg]::ForegroundPid()
+     fullscreen = $fsStable
+diff --git a/src/theme-studio.js b/src/theme-studio.js
+index 55fa3a0..47a9d86 100644
+--- a/src/theme-studio.js
++++ b/src/theme-studio.js
+@@ -3,2 +3,3 @@
+ const THEMES = {
++  glass: { name: "Liquid Glass", ink: "#122035", card: "#25374b", secondary: "#34445b", border: "#57718a", faint: "#425978" },
+   midnight: { name: "Midnight", ink: "#000000", card: "#18181b", secondary: "#27272a", border: "#27272a", faint: "#27272a" },
