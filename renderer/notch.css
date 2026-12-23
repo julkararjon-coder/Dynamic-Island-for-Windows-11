@@ -924,3 +924,14 @@ button.link:hover { background: var(--secondary); }
 @media (prefers-reduced-transparency: reduce) {
   #notch[data-base="glass"] { background:#122035; backdrop-filter:none }
 }
+/* Desktop summary. Keep recording and privacy indicators available. */
+#notch .pill #pillBatt:not([hidden]), #notch .pill #pillWeather, #notch .pill #pillTime {
+  display:inline-flex; align-items:center; flex:none; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+#pillBatt {order:-2;gap:5px}
+#pillTime {order:-1;padding:0 8px}
+#pillWeather {order:10;font-size:16px;font-weight:650;color:#fff;line-height:22px}
+.powerRing {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:conic-gradient(currentColor var(--charge),#ffffff30 0)}
+.powerRing span {display:grid;place-items:center;background:#15202a;width:15px;height:15px;border-radius:50%;font: bold 13px/1 system-ui}
+.charging .powerRing {color:#47e48d}
+.low .powerRing {color:#ff866f}

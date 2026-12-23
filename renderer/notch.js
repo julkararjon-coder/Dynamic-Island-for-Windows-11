@@ -247,7 +247,9 @@ navigator.getBattery?.().then(b => {
     const pct = Math.round(b.level * 100);
     for (const el of [$("batt"), $("pillBatt")]) {
       // rebuilt only when it changes: a new icon restarts its glow, and Windows sends time updates often
-      const html = `${battIcon(b.level, b.charging)}${pct}%`;
+      const html = el.id === "pillBatt"
+        ? `<span class="powerRing" style="--charge:${pct}%"><span>${b.charging ? "ϟ" : ""}</span></span>${pct}%`
+        : `${battIcon(b.level, b.charging)}${pct}%`;
       if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
       el.classList.toggle("charging", b.charging);
       el.classList.toggle("low", !b.charging && b.level <= 0.2);
@@ -258,7 +260,7 @@ navigator.getBattery?.().then(b => {
     const left = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
     const est = b.charging ? b.chargingTime : b.dischargingTime, known = Number.isFinite(est) && est > 0;
     $("power").textContent = b.charging ? (b.level >= 1 ? "Fully charged" : known ? `Full in ${left(est)}` : "Charging") : known ? `${left(est)} left` : "On battery";
-    $("pillBatt").hidden = !b.charging; // pill only shows it while plugged in
+    $("pillBatt").hidden = false;
     notch.classList.toggle("charging", b.charging);
   };
   show();
@@ -609,7 +611,10 @@ function render() {
   const showVol = now < volShownUntil && volume !== null;
   setText($("clock"), d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
   setText($("rowTime"), $("clock").textContent); // stands in for the music bars while no song plays
-  setText($("pillTime"), $("clock").textContent);
+  setText($("pillTime"), d.toLocaleDateString([], {weekday:"short"}) + "  " + $("clock").textContent);
+  const forecast = wx && !wx.error && Number.isFinite(Number(wx.temp));
+  setText($("pillWeather"), forecast ? wx.icon + " " + wx.temp + "°" + wx.unit : "☁ —");
+  $("pillWeather").title = forecast ? wx.place + " · " + wx.label : "Choose a city in Settings or check network";
   setText(date, showVol ? `Volume ${Math.round(volume * 100)}%` : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }));
   date.classList.toggle("vol", showVol);
 

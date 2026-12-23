@@ -46,11 +46,20 @@ index b04a7e1..57a9470 100644
 -      "include": "build/installer.nsh",
 +      "perMachine": false,
        "runAfterFinish": true
+diff --git a/renderer/index.html b/renderer/index.html
+index 4b1c3a4..52c4094 100644
+--- a/renderer/index.html
++++ b/renderer/index.html
+@@ -23,3 +23,3 @@
+     <span class="chip" id="pillChip"></span>
+-    <i class="dot" aria-hidden="true"></i>
++    <span id="pillWeather" aria-label="Weather"></span>
+     <canvas id="mini" width="40" height="14"></canvas>
 diff --git a/renderer/notch.css b/renderer/notch.css
-index f2e60bd..3c305c5 100644
+index f2e60bd..b91a5d1 100644
 --- a/renderer/notch.css
 +++ b/renderer/notch.css
-@@ -917 +917,10 @@ button.link:hover { background: var(--secondary); }
+@@ -917 +917,21 @@ button.link:hover { background: var(--secondary); }
  .shelfRow .unavailable, #shelfList .unavailable { opacity: .45; cursor: not-allowed; }
 +
 +#notch[data-base="glass"] {
@@ -61,8 +70,19 @@ index f2e60bd..3c305c5 100644
 +@media (prefers-reduced-transparency: reduce) {
 +  #notch[data-base="glass"] { background:#122035; backdrop-filter:none }
 +}
++/* Desktop summary. Keep recording and privacy indicators available. */
++#notch .pill #pillBatt:not([hidden]), #notch .pill #pillWeather, #notch .pill #pillTime {
++  display:inline-flex; align-items:center; flex:none; white-space:nowrap; font-variant-numeric:tabular-nums;
++}
++#pillBatt {order:-2;gap:5px}
++#pillTime {order:-1;padding:0 8px}
++#pillWeather {order:10;font-size:16px;font-weight:650;color:#fff;line-height:22px}
++.powerRing {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:conic-gradient(currentColor var(--charge),#ffffff30 0)}
++.powerRing span {display:grid;place-items:center;background:#15202a;width:15px;height:15px;border-radius:50%;font: bold 13px/1 system-ui}
++.charging .powerRing {color:#47e48d}
++.low .powerRing {color:#ff866f}
 diff --git a/renderer/notch.js b/renderer/notch.js
-index 4fff57d..0c87186 100644
+index 4fff57d..e17e72b 100644
 --- a/renderer/notch.js
 +++ b/renderer/notch.js
 @@ -141,5 +141,6 @@ function nextToast() {
@@ -82,7 +102,27 @@ index 4fff57d..0c87186 100644
 -window.bridge.onNotification(n => toast({ ...n, color: APP_COLORS[n.app] }));
 +window.bridge.onNotification(n => toast({ ...n, windowsToast: true, ms: 8000, color: APP_COLORS[n.app] }));
  
-@@ -1352,3 +1354,9 @@ notch.addEventListener("drop", e => {
+@@ -247,3 +249,5 @@ navigator.getBattery?.().then(b => {
+       // rebuilt only when it changes: a new icon restarts its glow, and Windows sends time updates often
+-      const html = `${battIcon(b.level, b.charging)}${pct}%`;
++      const html = el.id === "pillBatt"
++        ? `<span class="powerRing" style="--charge:${pct}%"><span>${b.charging ? "ϟ" : ""}</span></span>${pct}%`
++        : `${battIcon(b.level, b.charging)}${pct}%`;
+       if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+@@ -258,3 +262,3 @@ navigator.getBattery?.().then(b => {
+     $("power").textContent = b.charging ? (b.level >= 1 ? "Fully charged" : known ? `Full in ${left(est)}` : "Charging") : known ? `${left(est)} left` : "On battery";
+-    $("pillBatt").hidden = !b.charging; // pill only shows it while plugged in
++    $("pillBatt").hidden = false;
+     notch.classList.toggle("charging", b.charging);
+@@ -609,3 +613,6 @@ function render() {
+   setText($("rowTime"), $("clock").textContent); // stands in for the music bars while no song plays
+-  setText($("pillTime"), $("clock").textContent);
++  setText($("pillTime"), d.toLocaleDateString([], {weekday:"short"}) + "  " + $("clock").textContent);
++  const forecast = wx && !wx.error && Number.isFinite(Number(wx.temp));
++  setText($("pillWeather"), forecast ? wx.icon + " " + wx.temp + "°" + wx.unit : "☁ —");
++  $("pillWeather").title = forecast ? wx.place + " · " + wx.label : "Choose a city in Settings or check network";
+   setText(date, showVol ? `Volume ${Math.round(volume * 100)}%` : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }));
+@@ -1352,3 +1359,9 @@ notch.addEventListener("drop", e => {
    $("shelfPanel").classList.remove("dropping");
 -  if (e.dataTransfer.files.length) window.bridge.shelfAddFiles(e.dataTransfer.files);
 +  if (e.dataTransfer.files.length) window.bridge.dropChoice(e.dataTransfer.files).then(result => {
@@ -93,11 +133,11 @@ index 4fff57d..0c87186 100644
 +    } else if (result) toast({app:"Share",title:result,ms:6000});
 +  }).catch(() => toast({app:"Share",title:"Could not share these files."}));
  });
-@@ -1369,2 +1377,3 @@ window.bridge.onTheme(t => {
+@@ -1369,2 +1382,3 @@ window.bridge.onTheme(t => {
      for (const [k, v] of Object.entries(t.studio.tokens)) root.style.setProperty(`--${k}`, v);
 +    notch.dataset.base = t.studio.themeBase;
      notch.dataset.shape = t.studio.pillShape;
-@@ -1379,8 +1388,10 @@ window.bridge.onTheme(t => {
+@@ -1379,8 +1393,10 @@ window.bridge.onTheme(t => {
  // ---- phone drop ----
 +let selectedOnly = false;
  async function startPhone() {
