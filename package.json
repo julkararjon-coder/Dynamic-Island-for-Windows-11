@@ -1,7 +1,7 @@
 {
-  "name": "dynamic-island-win11",
-  "version": "2.6.20",
-  "description": "Islet: a Dynamic-Island style notch for Windows: Spotify now playing + latest Claude Code activity",
+  "name": "lumora-island",
+  "version": "1.0.0",
+  "description": "Lumora Island desktop panel for Windows 11 x64",
   "main": "src/main.js",
   "license": "MIT",
   "engines": {
@@ -13,8 +13,8 @@
     "dist": "electron-builder --win nsis"
   },
   "build": {
-    "appId": "io.github.julkararjon.dynamicisland",
-    "productName": "Dynamic Island for Windows 11",
+    "appId": "io.github.julkararjon.lumora",
+    "productName": "Lumora Island",
     "asar": false,
     "electronLanguages": [
       "en-US"
@@ -43,7 +43,7 @@
     ],
     "win": {
       "target": "nsis",
-      "artifactName": "Dynamic-Island-x64-Setup-${version}.${ext}",
+      "artifactName": "Lumora-Island-x64-Setup-${version}.${ext}",
       "icon": "assets/logo-apple/icon.ico",
       "signAndEditExecutable": true
     },

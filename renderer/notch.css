@@ -935,3 +935,36 @@ button.link:hover { background: var(--secondary); }
 .powerRing span {display:grid;place-items:center;background:#15202a;width:15px;height:15px;border-radius:50%;font: bold 13px/1 system-ui}
 .charging .powerRing {color:#47e48d}
 .low .powerRing {color:#ff866f}
+#notch[data-base="glass"] {
+  --tint: 21 29 39;
+  --text:#fff; --muted:#e4e8ef; --ink:rgb(var(--tint)); --tile:rgba(0,0,0,.37);
+  color:var(--text);
+  background:radial-gradient(ellipse at var(--shine,25%) -15%,#ffffff38,transparent 52%),rgb(var(--tint) / .83);
+  transition:width .3s ease,height .3s ease,background-color .35s,color .25s;
+}
+#notch[data-base="glass"][data-bright="true"] {
+  --text:#080a0e;--muted:#22262e;--tile:#ffffff75;--card:#ffffffc9;--secondary:#e1e8f3;--border:#0003;--faint:#17283930;
+}
+#notch[data-base="glass"] :is(#pillTime,#pillWeather,#pillBatt,.title,.artist,.bar,.ctl,.overview button,.ptime,.side,.rowtime,.stat,.project,.tools button,.dock button){color:var(--text)}
+#notch[data-base="glass"] .play {background:var(--text);color:var(--ink)}
+#notch .powerRing span {background:var(--ink)}
+#notch[data-bright="true"] .charging .powerRing {color:#03602f}
+.overview {display:none}
+#notch.open:not(.dash):not(.has-perm) {width:min(800px,98vw);height:434px}
+#notch.open:not(.dash):not(.has-perm) .overview {display:grid;position:absolute;inset:16px 20px;grid-template-rows:38px 142px 145px 43px;gap:11px}
+#notch.open:not(.dash):not(.has-perm) .full {inset:65px 20px auto;height:142px;grid-template-columns:130px 1fr 96px 26px;background:var(--tile,#0005);border-radius:22px}
+.overview header,.overview footer,.tiles {display:flex;align-items:center;gap:9px}
+.overview header strong {margin-right:auto;white-space:nowrap}
+.overview button {background:var(--tile,#0005);color:inherit;border-radius:22px;padding:9px 12px;font:inherit;cursor:pointer}
+.overview button:hover {box-shadow:inset 0 0 0 1px currentColor}
+#sky,#powerSummary {max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tiles {grid-row:3}
+.tiles button,.overview footer button {flex:1;height:100%;min-width:0}
+.tiles button {display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:15px;gap:5px;overflow:hidden}
+.tiles strong {font-size:14px;overflow-wrap:anywhere}
+.tiles strong:first-of-type {margin-top:auto}
+.tiles progress {height:7px;width:100%;accent-color:#2099e4}
+#ramBar {accent-color:#bd57ec}
+#netPlot {width:100%;height:36px}
+.overview footer {grid-row:4}
+@media(prefers-reduced-motion:reduce){#notch[data-base="glass"]{transition:none}}

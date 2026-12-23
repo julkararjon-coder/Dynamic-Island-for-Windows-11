@@ -18,6 +18,9 @@ function describe(code, day) {
 
 async function locate(city) {
   if (place?.query === city) return place;
+  const match = city.match(/^(.+) \[(-?[\d.]+),(-?[\d.]+)\]$/);
+  if (match && Math.abs(+match[2])<=90 && Math.abs(+match[3])<=180)
+    return {query:city, name:match[1],lat:+match[2],lon:+match[3]};
   const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name: city, count: 1 })}`);
   if (!r.ok) throw new Error("Location lookup: HTTP " + r.status);
   const hit = (await r.json()).results?.[0];

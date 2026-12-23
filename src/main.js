@@ -47,7 +47,7 @@ const petsDir = () => path.join(app.getPath("userData"), "pets");
 const BUILTIN_PETS = path.join(__dirname, "..", "builtin-pets");
 const loadPet = id => id ? petPack.loadPack(fs.existsSync(path.join(petsDir(), petPack.safeId(id))) ? petsDir() : BUILTIN_PETS, id) : null;
 
-const BASE_W = 672, BASE_H = 270;
+const BASE_W = 832, BASE_H = 452;
 const SCALES = { compact: 0.85, normal: 1, large: 1.2 };
 const scale = () => SCALES[config.size] || 1;
 const PS = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"];
@@ -225,7 +225,7 @@ function onVolumeHudLine(line) {
 }
 // ---- media, system and the shown player's audio share one PowerShell (helpers.ps1) ----
 function startHelpers() {
-  const helpers = spawn("powershell.exe", [...PS, path.join(__dirname, "helpers.ps1"), "-ParentPid", String(process.pid)], { windowsHide: true });
+  const helpers = spawn("powershell.exe", [...PS, path.join(__dirname, "helpers.ps1"), "-ParentPid", String(process.pid)], { windowsHide: true, env:{...process.env,LUMORA_WINDOW:String(win.getNativeWindowHandle().readUInt32LE(0))} });
   helpers.stdin.on("error", e => console.warn("helpers", e.message)); // a write as it stops
   lastMediaLine = ""; capturing = null; // the page gets the current state from the new helper's first line
   let latest = null, sent = null;
@@ -865,7 +865,7 @@ async function loadShelf() {
 }
 ipcMain.on("shelfAdd", (_, paths) => shelfAdd(Array.isArray(paths) ? paths : []));
 ipcMain.on("shelfPick", async () => {
-  const r = await dialog.showOpenDialog({ title: "Add files to the Islet shelf", properties: ["openFile", "multiSelections"] });
+  const r = await dialog.showOpenDialog({ title: "Add files to the Lumora Island shelf", properties: ["openFile", "multiSelections"] });
   if (!r.canceled) shelfAdd(r.filePaths);
 });
 ipcMain.on("shelfRemove", (_, p) => { shelfPending.delete(p); shelf = shelf.filter(f => f.path !== p); saveShelf(); });
@@ -1015,7 +1015,7 @@ const APP_ICON = path.join(__dirname, "..", "assets", "logo-apple", "icon.ico");
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) return settingsWin.focus();
   settingsWin = new BrowserWindow({
-    width: 780, height: 620, title: "Islet settings", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
+    width: 780, height: 620, title: "Lumora Island settings", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, "..", "settings", "preload.js") },
   });
   const settingsPage = path.join(__dirname, "..", "settings", "settings.html");
@@ -1041,6 +1041,21 @@ ipcMain.handle("settings:useBuiltinPet", (_, id) => {
   return settingsView();
 });
 ipcMain.handle("settings:clearPet", () => { config = { ...config, customPet: "" }; saveConfig(); sendTheme(); return settingsView(); });
+ipcMain.handle("lumoraVersion", () => app.getVersion());
+ipcMain.handle("lumoraCities", async (_, name) => {
+  if(typeof name!=="string" || name.length<2 || name.length>80) return [];
+  try {
+    const res=await fetch("https://geocoding-api.open-meteo.com/v1/search?"+new URLSearchParams({name,count:10}),{signal:AbortSignal.timeout(6000)});
+    return ((await res.json()).results||[]).map(p=>[p.name,p.admin1,p.country].filter(Boolean).join(", ").slice(0,70)+" ["+p.latitude.toFixed(4)+","+p.longitude.toFixed(4)+"]");
+  } catch {return [];}
+});
+ipcMain.on("lumoraTool", (_, tool) => {
+  if (tool==="calc") shell.openExternal("calculator:");
+  if (tool==="shot") shell.openExternal("ms-screenclip:");
+  if (tool==="record") shell.openExternal("ms-screenclip://capture/video?user-agent=LumoraIsland&auto-save").catch(()=>shell.openExternal("ms-screensketch:"));
+  if (tool==="audio") shell.openExternal("ms-settings:sound");
+  if (tool==="game") shell.openExternal("ms-settings:gaming-gamemode");
+});
 ipcMain.handle("settings:load", () => settingsView());
 // Theme Studio presets (#222): the current look as a code, or a pasted code applied
 ipcMain.handle("settings:themeCode", () => studio.encode(config));
@@ -1090,7 +1105,7 @@ let welcomePending = false, welcomeWin = null;
 function openWelcome() {
   if (welcomeWin && !welcomeWin.isDestroyed()) return welcomeWin.focus();
   welcomeWin = new BrowserWindow({
-    width: 560, height: 660, title: "Welcome to Islet", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
+    width: 560, height: 660, title: "Welcome to Lumora Island", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, "..", "settings", "welcome-preload.js") },
   });
   const welcomePage = path.join(__dirname, "..", "settings", "welcome.html");
@@ -1357,6 +1372,7 @@ function startUpdates() {
   if (!app.isPackaged) return; // a source copy updates with git
   updater = require("electron-updater").autoUpdater;
   updater.logger = console;
+  updater.setFeedURL({provider:"generic",url:"https://github.com/julkararjon-coder/Dynamic-Island-for-Windows-11/releases/latest/download/",channel:"lumora"});
   updater.on("update-downloaded", info => { updateReady = info.version; phLogs.log("info", "update_downloaded", { update_version: String(info.version) }); buildMenu(); send("updateReady", info.version); });
   updater.on("error", e => console.warn("update", e.message));
   const check = () => updater.checkForUpdates().catch(e => console.warn("update", e.message));
@@ -1377,7 +1393,7 @@ function buildMenu() {
   tray.setContextMenu(Menu.buildFromTemplate([
     ...(updateReady ? [{ label: `Restart to update to ${updateReady}`, click: installUpdate }, { type: "separator" }] : []),
     ...(failedHotkeys.size ? [{ label: `Taken by another app: ${[...failedHotkeys].join(", ")}`, enabled: false }, { type: "separator" }] : []),
-    { label: "Show / hide Islet  (Ctrl+Alt+N)", click: () => send("toggle") },
+    { label: "Show / hide Lumora Island  (Ctrl+Alt+N)", click: () => send("toggle") },
     {
       label: timerEnd ? "Timer (running)" : "Timer", submenu: [
         ...[5, 15, 25, 50].map(m => ({ label: `${m} minutes`, click: () => setTimer(m) })),
@@ -1430,7 +1446,7 @@ function buildMenu() {
 }
 function makeTray() {
   tray = new Tray(APP_ICON);
-  tray.setToolTip("Dynamic Island for Windows 11");
+  tray.setToolTip("Lumora Island v" + app.getVersion());
   buildMenu();
 }
 

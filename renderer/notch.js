@@ -19,7 +19,7 @@ let likedAt = 0, doneAt = 0, plugAt = 0, openedAt = 0, dndOn = false;
 function setOpen(o) {
   if (!o && searchOwnsFocus) { searchOwnsFocus = false; window.bridge.closeSearch?.(); }
   const was = notch.classList.contains("open");
-  if (o && !was) { openedAt = Date.now(); prefetchQuick(); notch.classList.add("hopin"); setTimeout(() => notch.classList.remove("hopin"), 700); }
+  if (o && !was) { refreshOverview(); openedAt = Date.now(); prefetchQuick(); notch.classList.add("hopin"); setTimeout(() => notch.classList.remove("hopin"), 700); }
   if (!o && was) setTimeout(() => { if (pillClosed() && !notch.classList.contains("showtime")) petScene("jumpout"); }, 450); // once the pill has shrunk back
   notch.classList.toggle("open", o); notch.setAttribute("aria-expanded", o);
 }
@@ -32,7 +32,7 @@ function prefetchQuick() {
   refreshQuick();
   window.bridge.mixerGet();
 }
-// the cat talks in the closed pill: a hello when Islet starts (by time of day on the first one each day),
+// the cat talks in the closed pill: a hello when Lumora Island starts (by time of day on the first one each day),
 // a line when its mood changes, and now and then while idle; the pill widens for the text, then shrinks back
 const SAY_MS = 6000, CHAT_EVERY = 10 * 60000;
 let lastSaid = 0, saidMood = "", sayTimer;
@@ -1032,6 +1032,7 @@ new MutationObserver(wakeWave).observe(notch, { attributes: true, attributeFilte
 
 // ---- mic / camera / screen capture in use ----
 window.bridge.onSystem(d => {
+  updateGlass(d);
   fgApp = d.app || "";
   captures = Array.isArray(d.capture) ? d.capture : [];
   const kinds = [["mic", "Microphone", d.mic], ["cam", "Camera", d.cam], ["screen", "Screen capture", d.screen]];
@@ -1369,7 +1370,7 @@ notch.addEventListener("drop", e => {
 // ---- weather + downloads ----
 window.bridge.onWeather(w => { wx = w; render(); });
 window.bridge.onDownloads(list => { dls = list; render(); });
-window.bridge.onUpdateReady(v => toast({ update: true, app: "Islet", svg: NOTE_ICONS.update, color: "#30d158", title: `Islet ${v} is ready`, body: "Click to restart and update, or it installs when you quit.", ms: 10000 }));
+window.bridge.onUpdateReady(v => toast({ update: true, app: "Lumora Island", svg: NOTE_ICONS.update, color: "#30d158", title: `Lumora Island ${v} is ready`, body: "Click to restart and update, or it installs when you quit.", ms: 10000 }));
 window.bridge.onDownloadDone(d => toast({ quiet: true, id: d.id, app: "Downloads", svg: NOTE_ICONS.download, color: "#0a84ff", title: d.name, body: "Downloaded. Click to show in folder." }));
 window.bridge.onScreenshot(d => toast({ quiet: true, id: d.id, app: "Screenshot", svg: NOTE_ICONS.image, color: "#30d158", title: d.name, body: "On the shelf. Drag it out, or click to show in folder." }));
 
@@ -1739,3 +1740,53 @@ function sendBox() {
 }
 new ResizeObserver(sendBox).observe(notch);
 sendBox();
+
+// Lumora overview. The system helper only returns a mean RGB triplet.
+let lastSample, netHistory=[], overviewBusy=false;
+window.bridge.version().then(v => setText($("brand"),"Lumora Island v"+v));
+$("preferences").onclick=$("sky").onclick=()=>window.bridge.openSettings();
+document.querySelectorAll("[data-launch]").forEach(el=>el.onclick=()=>window.bridge.lumoraTool(el.dataset.launch));
+notch.addEventListener("pointermove", e=>{
+  if(notch.dataset.base!=="glass") return;
+  const b=notch.getBoundingClientRect();
+  notch.style.setProperty("--shine",Math.round(100*(e.clientX-b.left)/b.width)+"%");
+});
+function updateGlass(d){
+  const rgb=String(d.tint||"").split(",").map(Number);
+  if(rgb.length===3 && rgb.every(c=>c>=0 && c<=255)){
+    const [r,g,b]=rgb.map(c=>c<=10?c/3294.6:((c/255+.055)/1.055)**2.4);
+    notch.dataset.bright=String(.2126*r+.7152*g+.0722*b>.179);
+    notch.style.setProperty("--tint",rgb.join(" "));
+  }
+  const t=performance.now();
+  if(lastSample && t-lastSample.t>=500){
+    const rate=k=>Math.max(0,(d[k]-lastSample[k])*1000/(t-lastSample.t)/1024);
+    const speeds=[rate("rx"),rate("tx")];
+    if(speeds.every(Number.isFinite)){
+      netHistory.push(speeds);if(netHistory.length>32)netHistory.shift();
+      const unit=x=>x>=1024?(x/1024).toFixed(1)+" MB/s":x.toFixed(1)+" KB/s";
+      setText($("netIn"),"↓ "+unit(speeds[0]));setText($("netOut"),"↑ "+unit(speeds[1]));
+      const ctx=$("netPlot").getContext("2d"), peak=Math.max(1,...netHistory.flat());
+      ctx.clearRect(0,0,132,36);
+      ["#009add","#e58121"].forEach((color,k)=>{
+        ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=1.8;
+        netHistory.forEach((pair,i)=>ctx.lineTo(i*4.2,34-pair[k]*32/peak));ctx.stroke();
+      });
+    }
+  }
+  lastSample={rx:d.rx,tx:d.tx,t};
+}
+async function refreshOverview(){
+  if(overviewBusy)return;
+  overviewBusy=true;
+  try {
+    setText($("sky"),wx&&!wx.error?wx.icon+" "+wx.temp+"°"+wx.unit+" · "+wx.place:"Set weather city");
+    setText($("powerSummary"),battery?Math.round(battery.level*100)+"% "+$("power").textContent:"");
+    setText($("audioStat"),btDevices.map(x=>x.name).join(", ")||"Sound settings");
+    setText($("privacyStat"),privUse.map(x=>x[1]).join(", ")||"Idle");
+    const s=await window.bridge.sysStats(),ram=Math.round(100*(1-s.mem.free/s.mem.total));
+    $("cpuBar").value=s.cpu;$("ramBar").value=ram;
+    setText($("cpuStat"),"CPU　"+s.cpu+"%");setText($("ramStat"),"RAM　"+ram+"%");
+  } finally {overviewBusy=false;}
+}
+setInterval(()=>{if(notch.classList.contains("open")&&!openPanel)refreshOverview();},1500);

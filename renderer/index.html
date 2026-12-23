@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
-<title>Islet</title>
+<title>Lumora Island</title>
 <link rel="stylesheet" href="notch.css">
 </head>
 <body>
@@ -70,6 +70,18 @@
     <i class="bhwave" aria-hidden="true"></i>
   </div>
 
+  <div class="overview">
+    <header><button data-panel="dashPanel">▦　Tools</button><button data-panel="shelfPanel">Files</button><button data-panel="phonePanel">Share</button>
+    <strong id="brand">Lumora Island</strong><button id="sky"></button><span id="powerSummary"></span><button id="preferences" aria-label="Settings">⚙</button></header>
+    <section class="tiles">
+      <button data-panel="sysPanel">System<strong id="cpuStat">CPU —</strong><progress id="cpuBar" max="100"></progress><strong id="ramStat">RAM —</strong><progress id="ramBar" max="100"></progress></button>
+      <button data-launch="audio">Audio &amp; Bluetooth<strong id="audioStat">Sound settings</strong></button>
+      <button data-panel="sysPanel">Network<canvas id="netPlot" width="132" height="36"></canvas><strong id="netIn">↓ —</strong><strong id="netOut">↑ —</strong></button>
+      <button data-launch="game">Game settings<strong id="gameStat">Game Mode</strong></button>
+      <button data-panel="sysPanel">In use<strong id="privacyStat">Idle</strong></button>
+    </section>
+    <footer><button data-launch="calc">Calculator</button><button data-launch="shot">Screenshot</button><button data-launch="record" title="Windows Snipping Tool · Win+Shift+R">◉　Record</button><button data-panel="sysPanel">System monitor</button></footer>
+  </div>
   <div class="full">
     <div class="claude" aria-live="polite">
       <div class="who">
@@ -111,7 +123,7 @@
       </section>
       <section class="panel" id="phonePanel" hidden aria-label="Phone drop">
         <header><b>Phone drop</b><span class="dsub">Same Wi-Fi, no app needed</span></header>
-        <div class="phone"><img id="phoneQr" alt="QR code for Phone drop" hidden><div><p id="phoneMsg">Starting…</p><code id="phoneUrl"></code><p class="dsub">Scan with your phone camera. Files you send land on the shelf and in Downloads\Islet drop, and shelf files can be taken back. Stops after 10 minutes.</p></div></div>
+        <div class="phone"><img id="phoneQr" alt="QR code for Phone drop" hidden><div><p id="phoneMsg">Starting…</p><code id="phoneUrl"></code><p class="dsub">Scan with your phone camera. Files you send land on the shelf and in Downloads\Lumora Island drop, and shelf files can be taken back. Stops after 10 minutes.</p></div></div>
       </section>
       <section class="panel" id="linksPanel" hidden aria-label="Links">
         <header><b>Links</b><span class="dsub">Search the web or open a saved site</span><span class="saveErr" id="linksErr" role="alert" hidden></span></header>
@@ -229,7 +241,7 @@
       <small id="power"></small>
       <span class="priv" id="priv"></span>
     </section>
-    <nav class="tools" aria-label="Islet tools">
+    <nav class="tools" aria-label="Lumora Island tools">
       <button id="dndBtn" aria-pressed="false" title="Do Not Disturb: pause notification pop-ups"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
       <button id="dashBtn" data-panel="dashPanel" aria-pressed="false" title="Dashboard"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></button>
     </nav>

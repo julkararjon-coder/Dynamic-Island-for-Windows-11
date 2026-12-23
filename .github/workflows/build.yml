@@ -31,7 +31,8 @@ jobs:
             fi
             latest=$(curl -fsSL https://api.github.com/repos/goprocker/Islet/releases/latest | jq -er .tag_name)
             [[ "$latest" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-            current=$(jq -r .version package.json)
+            current=$(cat upstream-version.txt)
+            local_version=$(jq -r .version package.json)
             if ! dpkg --compare-versions "${latest#v}" gt "$current"; then exit; fi
             base="refs/tags/$latest"
             git apply -R island.patch
@@ -41,8 +42,14 @@ jobs:
           git rev-parse 'FETCH_HEAD^{commit}' > upstream.txt
           git checkout FETCH_HEAD -- src renderer settings hooks assets builtin-pets build scripts test package.json package-lock.json .npmrc .gitignore LICENSE Islet-Guide.pdf
           incoming=$(jq -r .version package.json)
-          sed -i -E "s/(\"version\": \")[0-9]+\.[0-9]+\.[0-9]+(\",)/\1${incoming}\2/" island.patch
+          sed -i -E "s/^([- ] +\"version\": \")[0-9]+\.[0-9]+\.[0-9]+(\",)/\1${incoming}\2/" island.patch
           git apply --whitespace=nowarn island.patch
+          echo "$incoming" > upstream-version.txt
+          if [ -n "${local_version:-}" ]; then
+            IFS=. read -r major minor patch <<< "$local_version"
+            npm version "$major.$minor.$((patch+1))" --no-git-tag-version --ignore-scripts
+            sed -i -E "s/^([+] +\"version\": \")[0-9]+\.[0-9]+\.[0-9]+(\",)/\1$major.$minor.$((patch+1))\2/" island.patch
+          fi
           # Upstream-only marketing totals, SignPath and split download counters do not apply here.
           rm -f test/doc-totals.test.js test/release-security.test.js
           sed -i '/^test("the release workflow publishes/,$d' test/update-asset.test.js
@@ -64,23 +71,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Assign unique installer version
+      - run: npm ci
+      - name: Test app and upstream-only guide, signing and release conventions
         shell: bash
         run: |
-          npm version "2.7.$GITHUB_RUN_NUMBER" --no-git-tag-version --ignore-scripts
-      - run: npm ci
-      - run: npm test
-        shell: bash
+          set -eo pipefail
+          node --test --test-reporter=tap test/*.test.js | tee app.tap
+          grep -Eq '^# skipped 0[[:space:]]*$' app.tap
+          grep -Eq '^# todo 0[[:space:]]*$' app.tap
+          sha=$(tr -d '[:space:]' < upstream.txt)
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          mkdir upstream-audit
+          git -C upstream-audit init
+          git -C upstream-audit fetch --depth=1 https://github.com/goprocker/Islet.git "$sha"
+          git -C upstream-audit checkout FETCH_HEAD -- test build README.md docs/guide/guide.html landing/stats.js landing/build-stats.js .github/workflows/release.yml
+          node --test --test-reporter=tap upstream-audit/test/{doc-totals,release-security,update-asset}.test.js | tee upstream.tap
+          grep -Eq '^# skipped 0[[:space:]]*$' upstream.tap
+      - name: Compact and expanded renderer checks with fixture data
+        run: npx electron scripts/lumora-ui.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Verification
+          path: |
+            *.tap
+            compact.png
+            expanded.png
       - run: npx electron-builder --win nsis --x64 --publish never
       - name: Check x64 executable and start installed app
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = Get-Item dist/Dynamic-Island-x64-Setup-*.exe
+          $setup = Get-Item dist/Lumora-Island-x64-Setup-*.exe
           if (!$setup -or $setup.Length -lt 1MB) { throw 'Installer missing' }
           $dir = "$env:LOCALAPPDATA\Programs\IslandSmoke"
           $p = Start-Process $setup.FullName -ArgumentList "/S /D=$dir" -PassThru -Wait
           if ($p.ExitCode -ne 0) { throw "Install failed" }
-          $exe = "$dir\Dynamic Island for Windows 11.exe"
+          $exe = "$dir\Lumora Island.exe"
           $bytes = [IO.File]::ReadAllBytes($exe)
           if ([BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes,60)+4) -ne 34404) { throw 'Not AMD64' }
           $app = Start-Process $exe -PassThru
@@ -115,6 +140,7 @@ jobs:
         run: |
           v=$(jq -er .version manifest.json)
           [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          exe="Dynamic-Island-x64-Setup-$v.exe"
+          exe="Lumora-Island-x64-Setup-$v.exe"
           test -s "$exe" && test -s latest.yml || exit 1
-          gh release create "v$v" --target "$TARGET" --title "Dynamic Island for Windows 11 • $v" --notes "Windows x64. Download the unsigned Setup.exe below. SHA256.txt contains its checksum." "$exe" "$exe.blockmap" latest.yml SHA256.txt
+          cp latest.yml lumora.yml
+          gh release create "lumora-v$v" --latest --target "$TARGET" --title "Lumora Island v$v" --notes "Windows x64. Download the unsigned Setup.exe below. SHA256.txt contains its checksum." "$exe" "$exe.blockmap" lumora.yml SHA256.txt

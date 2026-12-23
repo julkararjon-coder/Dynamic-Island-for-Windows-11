@@ -106,3 +106,17 @@ window.settings.load().then(s => {
   saved = s; fill(s, atStart); drawPet(s); loaded = true;
   if (changedEarly) save();
 });
+
+window.settings.version?.().then(v => document.getElementById("versionLabel").textContent = "v"+v);
+let cityTimer;
+field("weatherCity")?.addEventListener?.("input", e => {
+  clearTimeout(cityTimer);
+  const query=e.target.value.trim(), list=document.getElementById("places");
+  list.replaceChildren();
+  if (query.length<2 || query.includes("[")) return;
+  cityTimer=setTimeout(async()=>{
+    const places=await window.settings.cities(query);
+    if(field("weatherCity").value.trim()===query)
+      list.replaceChildren(...places.map(place=>new Option(place,place)));
+  },400);
+});

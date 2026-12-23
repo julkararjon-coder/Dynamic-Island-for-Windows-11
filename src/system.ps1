@@ -16,6 +16,24 @@ public static class Fg {
   [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref MONITORINFO i);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc,int x,int y);
+  public static string Tint(long id) {
+    RECT r;
+    if (id==0 || !GetWindowRect(new IntPtr(id),out r)) return null;
+    IntPtr dc=GetDC(IntPtr.Zero);
+    if(dc==IntPtr.Zero) return null;
+    int red=0,green=0,blue=0,n=0;
+    try {
+      for(int i=1;i<=7;i++){
+        uint c=GetPixel(dc,r.L+(r.R-r.L)*i/8,r.B-2);
+        if(c==0xffffffff)continue;
+        red+=(int)(c&255);green+=(int)((c>>8)&255);blue+=(int)((c>>16)&255);n++;
+      }
+    } finally { ReleaseDC(IntPtr.Zero,dc); }
+    return n==0?null:String.Format("{0},{1},{2}",red/n,green/n,blue/n);
+  }
   public static bool Desktop() {
     var name = new StringBuilder(128);
     GetClassName(GetForegroundWindow(), name, 128);
@@ -85,7 +103,17 @@ while ($true) {
   $fsNow = [bool]($fsPid -and -not $own)
   if ($fsNow -eq $fsPrev) { $fsStable = $fsNow }
   $fsPrev = $fsNow
+  $rx=0L; $tx=0L
+  foreach($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()){
+    if ($nic.OperationalStatus -eq "Up" -and $nic.NetworkInterfaceType -in @("Wireless80211","Ethernet")){
+      $stats=$nic.GetIPv4Statistics()
+      $rx+=$stats.BytesReceived; $tx+=$stats.BytesSent
+    }
+  }
   $state = [ordered]@{
+    tint = [Fg]::Tint([long]$env:LUMORA_WINDOW)
+    rx = $rx
+    tx = $tx
     mic        = InUse "microphone"
     cam        = InUse "webcam"
     screen     = [string[]]@(@(InUse "graphicsCaptureProgrammatic") + @(InUse "graphicsCaptureWithoutBorder") | Where-Object { $_ } | Select-Object -Unique)

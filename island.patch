@@ -1,32 +1,40 @@
 diff --git a/package-lock.json b/package-lock.json
-index 73652ac..4f83504 100644
+index 73652ac..18c36fb 100644
 --- a/package-lock.json
 +++ b/package-lock.json
-@@ -1,3 +1,3 @@
+@@ -1,4 +1,4 @@
  {
 -  "name": "islet",
-+  "name": "dynamic-island-win11",
-   "version": "2.6.20",
-@@ -7,3 +7,3 @@
+-  "version": "2.6.20",
++  "name": "lumora-island",
++  "version": "1.0.0",
+   "lockfileVersion": 3,
+@@ -7,4 +7,4 @@
      "": {
 -      "name": "islet",
-+      "name": "dynamic-island-win11",
-       "version": "2.6.20",
+-      "version": "2.6.20",
++      "name": "lumora-island",
++      "version": "1.0.0",
+       "license": "MIT",
 diff --git a/package.json b/package.json
-index b04a7e1..57a9470 100644
+index b04a7e1..41d28a3 100644
 --- a/package.json
 +++ b/package.json
-@@ -1,3 +1,3 @@
+@@ -1,5 +1,5 @@
  {
 -  "name": "islet",
-+  "name": "dynamic-island-win11",
-   "version": "2.6.20",
+-  "version": "2.6.20",
+-  "description": "Islet: a Dynamic-Island style notch for Windows: Spotify now playing + latest Claude Code activity",
++  "name": "lumora-island",
++  "version": "1.0.0",
++  "description": "Lumora Island desktop panel for Windows 11 x64",
+   "main": "src/main.js",
 @@ -15,4 +15,4 @@
    "build": {
 -    "appId": "com.gopin.islet",
 -    "productName": "Islet",
-+    "appId": "io.github.julkararjon.dynamicisland",
-+    "productName": "Dynamic Island for Windows 11",
++    "appId": "io.github.julkararjon.lumora",
++    "productName": "Lumora Island",
      "asar": false,
 @@ -39,4 +39,4 @@
          "provider": "github",
@@ -38,7 +46,7 @@ index b04a7e1..57a9470 100644
 @@ -45,3 +45,3 @@
        "target": "nsis",
 -      "artifactName": "Islet-Setup-${version}.${ext}",
-+      "artifactName": "Dynamic-Island-x64-Setup-${version}.${ext}",
++      "artifactName": "Lumora-Island-x64-Setup-${version}.${ext}",
        "icon": "assets/logo-apple/icon.ico",
 @@ -51,4 +51,3 @@
        "oneClick": false,
@@ -47,19 +55,49 @@ index b04a7e1..57a9470 100644
 +      "perMachine": false,
        "runAfterFinish": true
 diff --git a/renderer/index.html b/renderer/index.html
-index 4b1c3a4..52c4094 100644
+index 4b1c3a4..eeb1591 100644
 --- a/renderer/index.html
 +++ b/renderer/index.html
+@@ -5,3 +5,3 @@
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+-<title>Islet</title>
++<title>Lumora Island</title>
+ <link rel="stylesheet" href="notch.css">
 @@ -23,3 +23,3 @@
      <span class="chip" id="pillChip"></span>
 -    <i class="dot" aria-hidden="true"></i>
 +    <span id="pillWeather" aria-label="Weather"></span>
      <canvas id="mini" width="40" height="14"></canvas>
+@@ -72,2 +72,14 @@
+ 
++  <div class="overview">
++    <header><button data-panel="dashPanel">▦　Tools</button><button data-panel="shelfPanel">Files</button><button data-panel="phonePanel">Share</button>
++    <strong id="brand">Lumora Island</strong><button id="sky"></button><span id="powerSummary"></span><button id="preferences" aria-label="Settings">⚙</button></header>
++    <section class="tiles">
++      <button data-panel="sysPanel">System<strong id="cpuStat">CPU —</strong><progress id="cpuBar" max="100"></progress><strong id="ramStat">RAM —</strong><progress id="ramBar" max="100"></progress></button>
++      <button data-launch="audio">Audio &amp; Bluetooth<strong id="audioStat">Sound settings</strong></button>
++      <button data-panel="sysPanel">Network<canvas id="netPlot" width="132" height="36"></canvas><strong id="netIn">↓ —</strong><strong id="netOut">↑ —</strong></button>
++      <button data-launch="game">Game settings<strong id="gameStat">Game Mode</strong></button>
++      <button data-panel="sysPanel">In use<strong id="privacyStat">Idle</strong></button>
++    </section>
++    <footer><button data-launch="calc">Calculator</button><button data-launch="shot">Screenshot</button><button data-launch="record" title="Windows Snipping Tool · Win+Shift+R">◉　Record</button><button data-panel="sysPanel">System monitor</button></footer>
++  </div>
+   <div class="full">
+@@ -113,3 +125,3 @@
+         <header><b>Phone drop</b><span class="dsub">Same Wi-Fi, no app needed</span></header>
+-        <div class="phone"><img id="phoneQr" alt="QR code for Phone drop" hidden><div><p id="phoneMsg">Starting…</p><code id="phoneUrl"></code><p class="dsub">Scan with your phone camera. Files you send land on the shelf and in Downloads\Islet drop, and shelf files can be taken back. Stops after 10 minutes.</p></div></div>
++        <div class="phone"><img id="phoneQr" alt="QR code for Phone drop" hidden><div><p id="phoneMsg">Starting…</p><code id="phoneUrl"></code><p class="dsub">Scan with your phone camera. Files you send land on the shelf and in Downloads\Lumora Island drop, and shelf files can be taken back. Stops after 10 minutes.</p></div></div>
+       </section>
+@@ -231,3 +243,3 @@
+     </section>
+-    <nav class="tools" aria-label="Islet tools">
++    <nav class="tools" aria-label="Lumora Island tools">
+       <button id="dndBtn" aria-pressed="false" title="Do Not Disturb: pause notification pop-ups"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
 diff --git a/renderer/notch.css b/renderer/notch.css
-index f2e60bd..b91a5d1 100644
+index f2e60bd..a40c589 100644
 --- a/renderer/notch.css
 +++ b/renderer/notch.css
-@@ -917 +917,21 @@ button.link:hover { background: var(--secondary); }
+@@ -917 +917,54 @@ button.link:hover { background: var(--secondary); }
  .shelfRow .unavailable, #shelfList .unavailable { opacity: .45; cursor: not-allowed; }
 +
 +#notch[data-base="glass"] {
@@ -81,10 +119,53 @@ index f2e60bd..b91a5d1 100644
 +.powerRing span {display:grid;place-items:center;background:#15202a;width:15px;height:15px;border-radius:50%;font: bold 13px/1 system-ui}
 +.charging .powerRing {color:#47e48d}
 +.low .powerRing {color:#ff866f}
++#notch[data-base="glass"] {
++  --tint: 21 29 39;
++  --text:#fff; --muted:#e4e8ef; --ink:rgb(var(--tint)); --tile:rgba(0,0,0,.37);
++  color:var(--text);
++  background:radial-gradient(ellipse at var(--shine,25%) -15%,#ffffff38,transparent 52%),rgb(var(--tint) / .83);
++  transition:width .3s ease,height .3s ease,background-color .35s,color .25s;
++}
++#notch[data-base="glass"][data-bright="true"] {
++  --text:#080a0e;--muted:#22262e;--tile:#ffffff75;--card:#ffffffc9;--secondary:#e1e8f3;--border:#0003;--faint:#17283930;
++}
++#notch[data-base="glass"] :is(#pillTime,#pillWeather,#pillBatt,.title,.artist,.bar,.ctl,.overview button,.ptime,.side,.rowtime,.stat,.project,.tools button,.dock button){color:var(--text)}
++#notch[data-base="glass"] .play {background:var(--text);color:var(--ink)}
++#notch .powerRing span {background:var(--ink)}
++#notch[data-bright="true"] .charging .powerRing {color:#03602f}
++.overview {display:none}
++#notch.open:not(.dash):not(.has-perm) {width:min(800px,98vw);height:434px}
++#notch.open:not(.dash):not(.has-perm) .overview {display:grid;position:absolute;inset:16px 20px;grid-template-rows:38px 142px 145px 43px;gap:11px}
++#notch.open:not(.dash):not(.has-perm) .full {inset:65px 20px auto;height:142px;grid-template-columns:130px 1fr 96px 26px;background:var(--tile,#0005);border-radius:22px}
++.overview header,.overview footer,.tiles {display:flex;align-items:center;gap:9px}
++.overview header strong {margin-right:auto;white-space:nowrap}
++.overview button {background:var(--tile,#0005);color:inherit;border-radius:22px;padding:9px 12px;font:inherit;cursor:pointer}
++.overview button:hover {box-shadow:inset 0 0 0 1px currentColor}
++#sky,#powerSummary {max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.tiles {grid-row:3}
++.tiles button,.overview footer button {flex:1;height:100%;min-width:0}
++.tiles button {display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:15px;gap:5px;overflow:hidden}
++.tiles strong {font-size:14px;overflow-wrap:anywhere}
++.tiles strong:first-of-type {margin-top:auto}
++.tiles progress {height:7px;width:100%;accent-color:#2099e4}
++#ramBar {accent-color:#bd57ec}
++#netPlot {width:100%;height:36px}
++.overview footer {grid-row:4}
++@media(prefers-reduced-motion:reduce){#notch[data-base="glass"]{transition:none}}
 diff --git a/renderer/notch.js b/renderer/notch.js
-index 4fff57d..e17e72b 100644
+index 4fff57d..a885da7 100644
 --- a/renderer/notch.js
 +++ b/renderer/notch.js
+@@ -21,3 +21,3 @@ function setOpen(o) {
+   const was = notch.classList.contains("open");
+-  if (o && !was) { openedAt = Date.now(); prefetchQuick(); notch.classList.add("hopin"); setTimeout(() => notch.classList.remove("hopin"), 700); }
++  if (o && !was) { refreshOverview(); openedAt = Date.now(); prefetchQuick(); notch.classList.add("hopin"); setTimeout(() => notch.classList.remove("hopin"), 700); }
+   if (!o && was) setTimeout(() => { if (pillClosed() && !notch.classList.contains("showtime")) petScene("jumpout"); }, 450); // once the pill has shrunk back
+@@ -34,3 +34,3 @@ function prefetchQuick() {
+ }
+-// the cat talks in the closed pill: a hello when Islet starts (by time of day on the first one each day),
++// the cat talks in the closed pill: a hello when Lumora Island starts (by time of day on the first one each day),
+ // a line when its mood changes, and now and then while idle; the pill widens for the text, then shrinks back
 @@ -141,5 +141,6 @@ function nextToast() {
    current = t;
 +  if (t.windowsToast) window.bridge.raiseNotification(true);
@@ -122,7 +203,11 @@ index 4fff57d..e17e72b 100644
 +  setText($("pillWeather"), forecast ? wx.icon + " " + wx.temp + "°" + wx.unit : "☁ —");
 +  $("pillWeather").title = forecast ? wx.place + " · " + wx.label : "Choose a city in Settings or check network";
    setText(date, showVol ? `Volume ${Math.round(volume * 100)}%` : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }));
-@@ -1352,3 +1359,9 @@ notch.addEventListener("drop", e => {
+@@ -1027,2 +1034,3 @@ new MutationObserver(wakeWave).observe(notch, { attributes: true, attributeFilte
+ window.bridge.onSystem(d => {
++  updateGlass(d);
+   fgApp = d.app || "";
+@@ -1352,3 +1360,9 @@ notch.addEventListener("drop", e => {
    $("shelfPanel").classList.remove("dropping");
 -  if (e.dataTransfer.files.length) window.bridge.shelfAddFiles(e.dataTransfer.files);
 +  if (e.dataTransfer.files.length) window.bridge.dropChoice(e.dataTransfer.files).then(result => {
@@ -133,11 +218,16 @@ index 4fff57d..e17e72b 100644
 +    } else if (result) toast({app:"Share",title:result,ms:6000});
 +  }).catch(() => toast({app:"Share",title:"Could not share these files."}));
  });
-@@ -1369,2 +1382,3 @@ window.bridge.onTheme(t => {
+@@ -1358,3 +1372,3 @@ window.bridge.onWeather(w => { wx = w; render(); });
+ window.bridge.onDownloads(list => { dls = list; render(); });
+-window.bridge.onUpdateReady(v => toast({ update: true, app: "Islet", svg: NOTE_ICONS.update, color: "#30d158", title: `Islet ${v} is ready`, body: "Click to restart and update, or it installs when you quit.", ms: 10000 }));
++window.bridge.onUpdateReady(v => toast({ update: true, app: "Lumora Island", svg: NOTE_ICONS.update, color: "#30d158", title: `Lumora Island ${v} is ready`, body: "Click to restart and update, or it installs when you quit.", ms: 10000 }));
+ window.bridge.onDownloadDone(d => toast({ quiet: true, id: d.id, app: "Downloads", svg: NOTE_ICONS.download, color: "#0a84ff", title: d.name, body: "Downloaded. Click to show in folder." }));
+@@ -1369,2 +1383,3 @@ window.bridge.onTheme(t => {
      for (const [k, v] of Object.entries(t.studio.tokens)) root.style.setProperty(`--${k}`, v);
 +    notch.dataset.base = t.studio.themeBase;
      notch.dataset.shape = t.studio.pillShape;
-@@ -1379,8 +1393,10 @@ window.bridge.onTheme(t => {
+@@ -1379,8 +1394,10 @@ window.bridge.onTheme(t => {
  // ---- phone drop ----
 +let selectedOnly = false;
  async function startPhone() {
@@ -150,19 +240,153 @@ index 4fff57d..e17e72b 100644
 -  $("phoneMsg").textContent = "Scan to connect";
 +  $("phoneMsg").textContent = selected ? "Scan for selected files" : "Scan to connect";
    $("phoneUrl").textContent = r.url;
+@@ -1725 +1742,51 @@ new ResizeObserver(sendBox).observe(notch);
+ sendBox();
++
++// Lumora overview. The system helper only returns a mean RGB triplet.
++let lastSample, netHistory=[], overviewBusy=false;
++window.bridge.version().then(v => setText($("brand"),"Lumora Island v"+v));
++$("preferences").onclick=$("sky").onclick=()=>window.bridge.openSettings();
++document.querySelectorAll("[data-launch]").forEach(el=>el.onclick=()=>window.bridge.lumoraTool(el.dataset.launch));
++notch.addEventListener("pointermove", e=>{
++  if(notch.dataset.base!=="glass") return;
++  const b=notch.getBoundingClientRect();
++  notch.style.setProperty("--shine",Math.round(100*(e.clientX-b.left)/b.width)+"%");
++});
++function updateGlass(d){
++  const rgb=String(d.tint||"").split(",").map(Number);
++  if(rgb.length===3 && rgb.every(c=>c>=0 && c<=255)){
++    const [r,g,b]=rgb.map(c=>c<=10?c/3294.6:((c/255+.055)/1.055)**2.4);
++    notch.dataset.bright=String(.2126*r+.7152*g+.0722*b>.179);
++    notch.style.setProperty("--tint",rgb.join(" "));
++  }
++  const t=performance.now();
++  if(lastSample && t-lastSample.t>=500){
++    const rate=k=>Math.max(0,(d[k]-lastSample[k])*1000/(t-lastSample.t)/1024);
++    const speeds=[rate("rx"),rate("tx")];
++    if(speeds.every(Number.isFinite)){
++      netHistory.push(speeds);if(netHistory.length>32)netHistory.shift();
++      const unit=x=>x>=1024?(x/1024).toFixed(1)+" MB/s":x.toFixed(1)+" KB/s";
++      setText($("netIn"),"↓ "+unit(speeds[0]));setText($("netOut"),"↑ "+unit(speeds[1]));
++      const ctx=$("netPlot").getContext("2d"), peak=Math.max(1,...netHistory.flat());
++      ctx.clearRect(0,0,132,36);
++      ["#009add","#e58121"].forEach((color,k)=>{
++        ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=1.8;
++        netHistory.forEach((pair,i)=>ctx.lineTo(i*4.2,34-pair[k]*32/peak));ctx.stroke();
++      });
++    }
++  }
++  lastSample={rx:d.rx,tx:d.tx,t};
++}
++async function refreshOverview(){
++  if(overviewBusy)return;
++  overviewBusy=true;
++  try {
++    setText($("sky"),wx&&!wx.error?wx.icon+" "+wx.temp+"°"+wx.unit+" · "+wx.place:"Set weather city");
++    setText($("powerSummary"),battery?Math.round(battery.level*100)+"% "+$("power").textContent:"");
++    setText($("audioStat"),btDevices.map(x=>x.name).join(", ")||"Sound settings");
++    setText($("privacyStat"),privUse.map(x=>x[1]).join(", ")||"Idle");
++    const s=await window.bridge.sysStats(),ram=Math.round(100*(1-s.mem.free/s.mem.total));
++    $("cpuBar").value=s.cpu;$("ramBar").value=ram;
++    setText($("cpuStat"),"CPU　"+s.cpu+"%");setText($("ramStat"),"RAM　"+ram+"%");
++  } finally {overviewBusy=false;}
++}
++setInterval(()=>{if(notch.classList.contains("open")&&!openPanel)refreshOverview();},1500);
+diff --git a/settings/preload.js b/settings/preload.js
+index 2a3db0b..ed64aa2 100644
+--- a/settings/preload.js
++++ b/settings/preload.js
+@@ -3,2 +3,4 @@ const { contextBridge, ipcRenderer } = require("electron");
+ contextBridge.exposeInMainWorld("settings", {
++  version: () => ipcRenderer.invoke("lumoraVersion"),
++  cities: name => ipcRenderer.invoke("lumoraCities", name),
+   load: () => ipcRenderer.invoke("settings:load"),
 diff --git a/settings/settings.html b/settings/settings.html
-index fc85e85..691cb0f 100644
+index fc85e85..611fe2d 100644
 --- a/settings/settings.html
 +++ b/settings/settings.html
+@@ -5,3 +5,3 @@
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+-<title>Islet settings</title>
++<title>Lumora Island settings</title>
+ <link rel="stylesheet" href="settings.css">
+@@ -10,3 +10,3 @@
+ <main class="tabs">
+-  <h1><img src="logo.png" alt="" width="32" height="32">Islet</h1>
++  <h1><img src="logo.png" alt="" width="32" height="32">Lumora Island <small id="versionLabel"></small></h1>
+   <p class="lead">Changes save as you make them.</p>
 @@ -28,3 +28,3 @@
      <label class="row"><span>Theme</span>
 -      <select name="themeBase"><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mocha">Mocha</option><option value="plum">Plum</option></select>
 +      <select name="themeBase"><option value="glass">Liquid Glass</option><option value="midnight">Midnight</option><option value="graphite">Graphite</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="mocha">Mocha</option><option value="plum">Plum</option></select>
      </label>
+@@ -56,3 +56,3 @@
+     <label class="row"><span>GitHub live activities (Actions, PR checks and deployments)</span><input type="checkbox" name="githubLive"></label>
+-    <label class="row"><span>Turn off Windows' own banners (bottom right) while Islet runs</span><input type="checkbox" name="hideWindowsBanners"></label>
++    <label class="row"><span>Turn off Windows' own banners (bottom right) while Lumora Island runs</span><input type="checkbox" name="hideWindowsBanners"></label>
+     <label class="row"><span>Do Not Disturb</span><input type="checkbox" name="dnd"></label>
+@@ -69,3 +69,3 @@
+     <label class="row"><span>Wait for Allow / Deny in the notch (seconds)</span><input type="number" name="permissionWaitSeconds" min="0" max="24" step="1"></label>
+-    <p class="hint">Claude Code holds its own terminal prompt while Islet waits. 0 never holds it, and the card isn't shown.</p>
++    <p class="hint">Claude Code holds its own terminal prompt while Lumora Island waits. 0 never holds it, and the card isn't shown.</p>
+   </section>
+@@ -80,3 +80,3 @@
+     <h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>Info</h2>
+-    <label class="row col"><span>Weather city</span><input type="text" name="weatherCity" placeholder="e.g. Chennai. Empty turns weather off"></label>
++    <label class="row col"><span>Weather city</span><input type="text" name="weatherCity" list="places" placeholder="e.g. Chennai. Empty turns weather off"><datalist id="places"></datalist></label>
+     <label class="row"><span>Temperature unit</span><select name="weatherUnit"><option value="C">°C</option><option value="F">°F</option></select></label>
+diff --git a/settings/settings.js b/settings/settings.js
+index f95b482..2936b14 100644
+--- a/settings/settings.js
++++ b/settings/settings.js
+@@ -108 +108,15 @@ window.settings.load().then(s => {
+ });
++
++window.settings.version?.().then(v => document.getElementById("versionLabel").textContent = "v"+v);
++let cityTimer;
++field("weatherCity")?.addEventListener?.("input", e => {
++  clearTimeout(cityTimer);
++  const query=e.target.value.trim(), list=document.getElementById("places");
++  list.replaceChildren();
++  if (query.length<2 || query.includes("[")) return;
++  cityTimer=setTimeout(async()=>{
++    const places=await window.settings.cities(query);
++    if(field("weatherCity").value.trim()===query)
++      list.replaceChildren(...places.map(place=>new Option(place,place)));
++  },400);
++});
+diff --git a/settings/welcome.html b/settings/welcome.html
+index fe2a77d..7160373 100644
+--- a/settings/welcome.html
++++ b/settings/welcome.html
+@@ -5,3 +5,3 @@
+ <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+-<title>Welcome to Islet</title>
++<title>Welcome to Lumora Island</title>
+ <link rel="stylesheet" href="settings.css">
+@@ -18,4 +18,4 @@
+ <main>
+-  <h1><img src="logo.png" alt="" width="32" height="32">Welcome to Islet</h1>
+-  <p class="intro">Islet is the black pill at the top centre of your screen.</p>
++  <h1><img src="logo.png" alt="" width="32" height="32">Welcome to Lumora Island</h1>
++  <p class="intro">Lumora Island is the black pill at the top centre of your screen.</p>
+ 
+@@ -31,4 +31,4 @@
+     <label class="row"><span>Start with Windows</span><input type="checkbox" id="login"></label>
+-    <label class="row"><span>Show notifications in the notch<small>Also turns off Windows' own banners while Islet runs. They come back when you quit.</small></span><input type="checkbox" id="notifications"></label>
+-    <label class="row"><span>Connect to Claude Code and Codex<small id="hooksNote">Adds Islet's hooks to their settings files and saves a backup of each.</small></span><input type="checkbox" id="hooks"></label>
++    <label class="row"><span>Show notifications in the notch<small>Also turns off Windows' own banners while Lumora Island runs. They come back when you quit.</small></span><input type="checkbox" id="notifications"></label>
++    <label class="row"><span>Connect to Claude Code and Codex<small id="hooksNote">Adds Lumora Island's hooks to their settings files and saves a backup of each.</small></span><input type="checkbox" id="hooks"></label>
+     <p class="hint">You can change all of these later in Settings.</p>
 diff --git a/src/main.js b/src/main.js
-index f688c01..0b69849 100644
+index f688c01..721bfbb 100644
 --- a/src/main.js
 +++ b/src/main.js
+@@ -49,3 +49,3 @@ const loadPet = id => id ? petPack.loadPack(fs.existsSync(path.join(petsDir(), p
+ 
+-const BASE_W = 672, BASE_H = 270;
++const BASE_W = 832, BASE_H = 452;
+ const SCALES = { compact: 0.85, normal: 1, large: 1.2 };
 @@ -71,3 +71,3 @@ const phLogs = require("./posthog-logs");
  const configPath = () => path.join(app.getPath("userData"), "config.json");
 -const DEFAULTS = { spotifyClientId: "", calendarIcsUrl: "", displayId: null, notifications: true, githubNotify: true, githubLive: true, hideInFullscreen: true, lyrics: true, permissionWaitSeconds: 8, dnd: false, dndFrom: "", dndTo: "", dndSkipUntil: 0, clipboardHistory: true, volumeHud: true, focusDnd: true, universalSearch: true, weatherCity: "", weatherUnit: "C", downloadsFolder: "", size: "normal", accent: "album", idleHide: false, hideWindowsBanners: true, powerAnim: true, powerAnimStyle: "cinematic", themeBase: "midnight", pillShape: "notch", motion: "bouncy", pet: true, userName: "", customPet: "", screenshotShelf: true, agentUpdates: true };
@@ -178,6 +402,11 @@ index f688c01..0b69849 100644
 -  win.once("ready-to-show", () => win.showInactive());
 +  win.once("ready-to-show", applyVisibility);
    // Alt+F4 would destroy the notch while the app keeps running; only the tray's Quit closes it
+@@ -227,3 +227,3 @@ function onVolumeHudLine(line) {
+ function startHelpers() {
+-  const helpers = spawn("powershell.exe", [...PS, path.join(__dirname, "helpers.ps1"), "-ParentPid", String(process.pid)], { windowsHide: true });
++  const helpers = spawn("powershell.exe", [...PS, path.join(__dirname, "helpers.ps1"), "-ParentPid", String(process.pid)], { windowsHide: true, env:{...process.env,LUMORA_WINDOW:String(win.getNativeWindowHandle().readUInt32LE(0))} });
+   helpers.stdin.on("error", e => console.warn("helpers", e.message)); // a write as it stops
 @@ -249,5 +249,15 @@ const helpers = helperLifecycle(startHelpers);
  // out of the way during games and videos (unless turned off in settings)
 +let toastRaised = false, raiseTimer;
@@ -200,6 +429,11 @@ index f688c01..0b69849 100644
 -const shelfOffline = p => { const root = path.parse(p).root; return !!root && !fs.existsSync(root); };
 +const shelfOffline = p => { const root = path.win32.parse(p).root; return !!root && !fs.existsSync(root); };
  async function shelfAdd(paths, restore = false) {
+@@ -857,3 +867,3 @@ ipcMain.on("shelfAdd", (_, paths) => shelfAdd(Array.isArray(paths) ? paths : [])
+ ipcMain.on("shelfPick", async () => {
+-  const r = await dialog.showOpenDialog({ title: "Add files to the Islet shelf", properties: ["openFile", "multiSelections"] });
++  const r = await dialog.showOpenDialog({ title: "Add files to the Lumora Island shelf", properties: ["openFile", "multiSelections"] });
+   if (!r.canceled) shelfAdd(r.filePaths);
 @@ -884,5 +894,50 @@ ipcMain.on("shelfMenu", (e, p) => {
  // ---- phone drop: a phone on the same network sends files to the shelf and takes shelf files back ----
 -ipcMain.handle("phoneStart", async () => {
@@ -253,24 +487,61 @@ index f688c01..0b69849 100644
 -    const url = await phoneDrop.start({ dir: path.join(app.getPath("downloads"), "Islet drop"), shelf: () => shelf, onFile: p => shelfAdd([p]) });
 +    const url = await phoneDrop.start({ dir: path.join(app.getPath("downloads"), "Islet drop"), shelf: () => selected || shelf, onFile: p => shelfAdd([p]) });
      return { url, qr: await QRCode.toDataURL(url, { margin: 1, width: 240, color: { dark: "#000000", light: "#ffffff" } }) };
-@@ -1377,3 +1432,3 @@ function makeTray() {
+@@ -962,3 +1017,3 @@ function openSettings() {
+   settingsWin = new BrowserWindow({
+-    width: 780, height: 620, title: "Islet settings", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
++    width: 780, height: 620, title: "Lumora Island settings", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
+     webPreferences: { preload: path.join(__dirname, "..", "settings", "preload.js") },
+@@ -988,2 +1043,17 @@ ipcMain.handle("settings:useBuiltinPet", (_, id) => {
+ ipcMain.handle("settings:clearPet", () => { config = { ...config, customPet: "" }; saveConfig(); sendTheme(); return settingsView(); });
++ipcMain.handle("lumoraVersion", () => app.getVersion());
++ipcMain.handle("lumoraCities", async (_, name) => {
++  if(typeof name!=="string" || name.length<2 || name.length>80) return [];
++  try {
++    const res=await fetch("https://geocoding-api.open-meteo.com/v1/search?"+new URLSearchParams({name,count:10}),{signal:AbortSignal.timeout(6000)});
++    return ((await res.json()).results||[]).map(p=>[p.name,p.admin1,p.country].filter(Boolean).join(", ").slice(0,70)+" ["+p.latitude.toFixed(4)+","+p.longitude.toFixed(4)+"]");
++  } catch {return [];}
++});
++ipcMain.on("lumoraTool", (_, tool) => {
++  if (tool==="calc") shell.openExternal("calculator:");
++  if (tool==="shot") shell.openExternal("ms-screenclip:");
++  if (tool==="record") shell.openExternal("ms-screenclip://capture/video?user-agent=LumoraIsland&auto-save").catch(()=>shell.openExternal("ms-screensketch:"));
++  if (tool==="audio") shell.openExternal("ms-settings:sound");
++  if (tool==="game") shell.openExternal("ms-settings:gaming-gamemode");
++});
+ ipcMain.handle("settings:load", () => settingsView());
+@@ -1037,3 +1107,3 @@ function openWelcome() {
+   welcomeWin = new BrowserWindow({
+-    width: 560, height: 660, title: "Welcome to Islet", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
++    width: 560, height: 660, title: "Welcome to Lumora Island", icon: APP_ICON, backgroundColor: "#0b0b0c", autoHideMenuBar: true,
+     webPreferences: { preload: path.join(__dirname, "..", "settings", "welcome-preload.js") },
+@@ -1304,2 +1374,3 @@ function startUpdates() {
+   updater.logger = console;
++  updater.setFeedURL({provider:"generic",url:"https://github.com/julkararjon-coder/Dynamic-Island-for-Windows-11/releases/latest/download/",channel:"lumora"});
+   updater.on("update-downloaded", info => { updateReady = info.version; phLogs.log("info", "update_downloaded", { update_version: String(info.version) }); buildMenu(); send("updateReady", info.version); });
+@@ -1324,3 +1395,3 @@ function buildMenu() {
+     ...(failedHotkeys.size ? [{ label: `Taken by another app: ${[...failedHotkeys].join(", ")}`, enabled: false }, { type: "separator" }] : []),
+-    { label: "Show / hide Islet  (Ctrl+Alt+N)", click: () => send("toggle") },
++    { label: "Show / hide Lumora Island  (Ctrl+Alt+N)", click: () => send("toggle") },
+     {
+@@ -1377,3 +1448,3 @@ function makeTray() {
    tray = new Tray(APP_ICON);
 -  tray.setToolTip("Islet");
-+  tray.setToolTip("Dynamic Island for Windows 11");
++  tray.setToolTip("Lumora Island v" + app.getVersion());
    buildMenu();
-@@ -1382,3 +1437,3 @@ function makeTray() {
+@@ -1382,3 +1453,3 @@ function makeTray() {
  app.whenReady().then(() => {
 -  phLogs.start({ version: app.getVersion(), packaged: app.isPackaged });
 +  // No upstream telemetry in this distribution.
    phLogs.log("info", "islet_started", { app_version: app.getVersion(), platform: process.platform, electron_version: process.versions.electron });
-@@ -1400,4 +1455,4 @@ app.whenReady().then(() => {
+@@ -1400,4 +1471,4 @@ app.whenReady().then(() => {
    for (const ev of ["on-ac", "on-battery", "resume"]) powerMonitor.on(ev, sendPower);
 -  powerMonitor.on("lock-screen", () => { locked = true; applyBanners(); helpers.pause("locked"); });
 -  powerMonitor.on("unlock-screen", () => { locked = false; applyBanners(); helpers.resume("locked"); });
 +  powerMonitor.on("lock-screen", () => { locked = true; applyVisibility(); applyBanners(); helpers.pause("locked"); });
 +  powerMonitor.on("unlock-screen", () => { locked = false; applyVisibility(); applyBanners(); helpers.resume("locked"); });
    powerMonitor.on("suspend", () => { helpers.pause("asleep"); devices.stop(); btConnect.stop(); });
-@@ -1424,6 +1479,6 @@ app.whenReady().then(() => {
+@@ -1424,6 +1495,6 @@ app.whenReady().then(() => {
    applyServices(); // remember what the services started with
 -  setInterval(readClaude, 2000);
 +  setInterval(readClaude, 4000);
@@ -290,32 +561,69 @@ index 9bcc819..1c9ac94 100644
 +  if (!ifaces) { try { ifaces = os.networkInterfaces(); } catch { return null; } }
    // Prefer ordinary LAN interfaces; retain virtual-only setups as a fallback.
 diff --git a/src/preload.js b/src/preload.js
-index e7cf698..094764a 100644
+index e7cf698..db8f4ca 100644
 --- a/src/preload.js
 +++ b/src/preload.js
-@@ -22,2 +22,3 @@ contextBridge.exposeInMainWorld("bridge", {
+@@ -4,2 +4,4 @@ const on = ch => fn => ipcRenderer.on(ch, (_, d) => fn(d));
+ contextBridge.exposeInMainWorld("bridge", {
++  lumoraTool: name => ipcRenderer.send("lumoraTool",name),
++  version: () => ipcRenderer.invoke("lumoraVersion"),
+   onMedia: on("media"),
+@@ -22,2 +24,3 @@ contextBridge.exposeInMainWorld("bridge", {
    onSpotifyExtras: on("spotifyExtras"),
 +  raiseNotification: active => ipcRenderer.send("raiseNotification", active),
    onNotification: on("notification"),
-@@ -36,3 +37,4 @@ contextBridge.exposeInMainWorld("bridge", {
+@@ -36,3 +39,4 @@ contextBridge.exposeInMainWorld("bridge", {
    toggleDnd: () => ipcRenderer.send("toggleDnd"),
 -  phoneStart: () => ipcRenderer.invoke("phoneStart"),
 +  dropChoice: files => ipcRenderer.invoke("dropChoice", [...files].map(f => webUtils.getPathForFile(f))),
 +  phoneStart: selected => ipcRenderer.invoke("phoneStart", selected),
    phoneStop: () => ipcRenderer.send("phoneStop"),
 diff --git a/src/system.ps1 b/src/system.ps1
-index e207838..14a7d82 100644
+index e207838..c3a7f90 100644
 --- a/src/system.ps1
 +++ b/src/system.ps1
-@@ -18,2 +18,7 @@ public static class Fg {
+@@ -18,2 +18,25 @@ public static class Fg {
    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
++  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr hwnd);
++  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr hwnd, IntPtr dc);
++  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc,int x,int y);
++  public static string Tint(long id) {
++    RECT r;
++    if (id==0 || !GetWindowRect(new IntPtr(id),out r)) return null;
++    IntPtr dc=GetDC(IntPtr.Zero);
++    if(dc==IntPtr.Zero) return null;
++    int red=0,green=0,blue=0,n=0;
++    try {
++      for(int i=1;i<=7;i++){
++        uint c=GetPixel(dc,r.L+(r.R-r.L)*i/8,r.B-2);
++        if(c==0xffffffff)continue;
++        red+=(int)(c&255);green+=(int)((c>>8)&255);blue+=(int)((c>>16)&255);n++;
++      }
++    } finally { ReleaseDC(IntPtr.Zero,dc); }
++    return n==0?null:String.Format("{0},{1},{2}",red/n,green/n,blue/n);
++  }
 +  public static bool Desktop() {
 +    var name = new StringBuilder(128);
 +    GetClassName(GetForegroundWindow(), name, 128);
 +    return name.ToString()=="Progman" || name.ToString()=="WorkerW";
 +  }
    public static uint ForegroundPid() {
-@@ -87,2 +92,4 @@ while ($true) {
+@@ -82,3 +105,13 @@ while ($true) {
+   $fsPrev = $fsNow
++  $rx=0L; $tx=0L
++  foreach($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()){
++    if ($nic.OperationalStatus -eq "Up" -and $nic.NetworkInterfaceType -in @("Wireless80211","Ethernet")){
++      $stats=$nic.GetIPv4Statistics()
++      $rx+=$stats.BytesReceived; $tx+=$stats.BytesSent
++    }
++  }
+   $state = [ordered]@{
++    tint = [Fg]::Tint([long]$env:LUMORA_WINDOW)
++    rx = $rx
++    tx = $tx
+     mic        = InUse "microphone"
+@@ -87,2 +120,4 @@ while ($true) {
      capture    = Captures
 +    desktop = [Fg]::Desktop()
 +    foregroundPid = [Fg]::ForegroundPid()
@@ -328,3 +636,13 @@ index 55fa3a0..47a9d86 100644
  const THEMES = {
 +  glass: { name: "Liquid Glass", ink: "#122035", card: "#25374b", secondary: "#34445b", border: "#57718a", faint: "#425978" },
    midnight: { name: "Midnight", ink: "#000000", card: "#18181b", secondary: "#27272a", border: "#27272a", faint: "#27272a" },
+diff --git a/src/weather.js b/src/weather.js
+index 501e965..821414a 100644
+--- a/src/weather.js
++++ b/src/weather.js
+@@ -20,2 +20,5 @@ async function locate(city) {
+   if (place?.query === city) return place;
++  const match = city.match(/^(.+) \[(-?[\d.]+),(-?[\d.]+)\]$/);
++  if (match && Math.abs(+match[2])<=90 && Math.abs(+match[3])<=180)
++    return {query:city, name:match[1],lat:+match[2],lon:+match[3]};
+   const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name: city, count: 1 })}`);
