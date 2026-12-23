@@ -1,0 +1,92 @@
+{
+  "name": "dynamic-island-win11",
+  "version": "2.6.20",
+  "description": "Islet: a Dynamic-Island style notch for Windows: Spotify now playing + latest Claude Code activity",
+  "main": "src/main.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "io.github.julkararjon.dynamicisland",
+    "productName": "Dynamic Island for Windows 11",
+    "asar": false,
+    "electronLanguages": [
+      "en-US"
+    ],
+    "files": [
+      "src/**",
+      "builtin-pets/**",
+      "settings/**",
+      "hooks/**",
+      "renderer/**",
+      "assets/logo-apple/icon.ico",
+      "LICENSE"
+    ],
+    "extraResources": [
+      {
+        "from": "Islet-Guide.pdf",
+        "to": "Islet-Guide.pdf"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "julkararjon-coder",
+        "repo": "Dynamic-Island-for-Windows-11"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Dynamic-Island-x64-Setup-${version}.${ext}",
+      "icon": "assets/logo-apple/icon.ico",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "runAfterFinish": true
+    },
+    "appx": {
+      "applicationId": "Islet",
+      "displayName": "Islet",
+      "publisherDisplayName": "Gopin",
+      "identityName": "Gopin.Islet",
+      "publisher": "CN=Gopin",
+      "artifactName": "Islet-${version}.${ext}",
+      "backgroundColor": "transparent",
+      "languages": [
+        "en-US"
+      ],
+      "showNameOnTiles": false
+    }
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "@electron/asar": {
+      ".": "4.3.4",
+      "glob": "14.0.6"
+    },
+    "minimatch": "11.0.10",
+    "tar": "^8.0.5"
+  },
+  "allowScripts": {
+    "electron@45.2.3": true
+  },
+  "dependencies": {
+    "@opentelemetry/api": "~1.10.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-logs": "^3.1.2",
+    "electron-updater": "^6.8.11",
+    "qrcode": "^1.5.4"
+  }
+}

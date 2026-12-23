@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.log
+err.txt
+out.txt
+SESSION_HANDOFF.md
+
+# local media, Windows cache and Vercel build output
+*.mp3
+!landing/demo-loop.mp3
+Microsoft/
+landing/public/
+
+# personal files kept out of the repo (music, audit shots, logs)
+local/
